@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moteur BAEL 91 : semelle isolée</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Dimensionnement BAEL 91</h1>
+    <p>Semelle isolée centrée, méthode des bielles</p>
+  </header>
+
+  <main>
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Poteau</legend>
+        <label>a (m) <input name="a_m" type="number" step="0.01" value="0.30" required></label>
+        <label>b (m) <input name="b_m" type="number" step="0.01" value="0.30" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Charges</legend>
+        <label>G, permanente (kN) <input name="G_kN" type="number" step="any" value="600" required></label>
+        <label>Q, exploitation (kN) <input name="Q_kN" type="number" step="any" value="250" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Sol</legend>
+        <label>σ sol admissible (kPa) <input name="sigma_sol_kPa" type="number" step="any" value="200" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Matériaux</legend>
+        <label>f<sub>c28</sub> (MPa) <input name="fc28_MPa" type="number" step="any" value="25" required></label>
+        <label>f<sub>e</sub> (MPa) <input name="fe_MPa" type="number" step="any" value="400" required></label>
+        <label>Enrobage (m) <input name="enrobage_m" type="number" step="0.01" value="0.05" required></label>
+        <label>Fissuration
+          <select name="fissuration">
+            <option value="prejudiciable">Préjudiciable</option>
+            <option value="tres_prejudiciable">Très préjudiciable</option>
+          </select>
+        </label>
+      </fieldset>
+      <button type="submit">Calculer</button>
+    </form>
+
+    <section id="output" aria-live="polite" hidden>
+      <div id="message"></div>
+      <div id="summary"></div>
+      <div id="drawing"></div>
+      <details open>
+        <summary>Étapes du calcul</summary>
+        <table id="steps">
+          <thead><tr><th>Grandeur</th><th>Formule</th><th>Valeur</th><th>Unité</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+      <button type="button" id="export">Exporter le JSON</button>
+    </section>
+  </main>
+
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

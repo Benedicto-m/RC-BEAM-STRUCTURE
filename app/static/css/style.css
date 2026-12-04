@@ -1,0 +1,41 @@
+:root {
+  --bg: #f6f7f9; --card: #fff; --text: #1d2430; --muted: #5b6575;
+  --accent: #1f5fbf; --ok: #1a7f46; --err: #b3261e; --border: #d8dde5; --bar: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171c; --card: #1c2027; --text: #e7eaf0; --muted: #9aa4b2;
+          --accent: #6ea8ff; --ok: #5fd08a; --err: #ff8a80; --border: #2f3640; --bar: #ff8a80; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+header { padding: 1.5rem 1rem 0.5rem; text-align: center; }
+header h1 { margin: 0; font-size: 1.5rem; }
+header p { margin: .25rem 0 0; color: var(--muted); }
+main { max-width: 1000px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 860px) { main { grid-template-columns: 340px 1fr; align-items: start; } }
+form, #output { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 .75rem; padding: .5rem .75rem .75rem; }
+legend { padding: 0 .4rem; font-weight: 600; }
+label { display: block; font-size: .9rem; margin-top: .5rem; }
+input, select { width: 100%; padding: .45rem; border: 1px solid var(--border); border-radius: 6px;
+                background: var(--bg); color: var(--text); font: inherit; }
+input.invalid { border-color: var(--err); }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: .6rem 1rem; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+form button { width: 100%; }
+#message.error { color: var(--err); font-weight: 600; margin-bottom: .5rem; }
+#message.warn { color: #9a6700; margin-bottom: .5rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: .5rem .75rem; }
+.card .k { color: var(--muted); font-size: .8rem; }
+.card .v { font-size: 1.15rem; font-weight: 600; }
+.ok { color: var(--ok); }
+#drawing svg { width: 100%; max-width: 320px; display: block; margin: 0 auto 1rem; }
+#drawing .semelle { fill: none; stroke: var(--text); stroke-width: 2; }
+#drawing .poteau { fill: var(--muted); fill-opacity: .35; stroke: var(--text); }
+#drawing .bar { stroke: var(--bar); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--border); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+details { margin-bottom: 1rem; }
+#export { background: transparent; color: var(--accent); border: 1px solid var(--accent); }

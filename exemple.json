@@ -1,0 +1,1 @@
+{"schema":1,"element":"semelle_isolee","poteau":{"a_m":0.30,"b_m":0.30},"charges":{"G_kN":600,"Q_kN":250},"sol":{"sigma_sol_kPa":200},"materiaux":{"fc28_MPa":25,"fe_MPa":400,"fissuration":"prejudiciable","enrobage_m":0.05}}
