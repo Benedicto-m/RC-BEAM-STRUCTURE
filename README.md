@@ -43,15 +43,6 @@ PROJECT/
 
 Les pages éditoriales utilisent les composants serveur ; les formulaires et scènes interactives utilisent les composants clients. La palette et les classes partagées se trouvent dans `src/app/globals.css`, avec des feuilles dédiées aux scènes.
 
-
-## Utilisation quotidienne (Windows)
-    build.bat     compile le moteur C
-    test.bat      compile + lance tous les tests
-    run.bat       lance l'application sur http://127.0.0.1:5000
-
-Regle d'or : si vous modifiez du C, relancez build.bat.
-Si vous ajoutez un fichier .c, ajoutez-le dans build.bat et engine/Makefile.
-
 ## Moteur seul (CLI)
     engine\build\bael_cli.exe < exemple.json
 
