@@ -9,7 +9,7 @@ Modules disponibles
 ## Structure du projet
 
 ```text
-SIMULATOR/
+PROJECT/
 ├── app/                        # Application / interface Python
 ├── engine/                     # Moteur de calcul en C
 │   ├── include/                # Fichiers d'en-tête (.h)
@@ -20,7 +20,7 @@ SIMULATOR/
 │   │   ├── poutre.h
 │   │   └── semelle.h
 │   ├── src/                    # Code source C (.c)
-│   │   ├── bael.c
+│   │   ├── bael.c              
 │   │   ├── fleche.c
 │   │   ├── json_flat.c
 │   │   ├── main.c
