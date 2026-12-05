@@ -2,9 +2,9 @@
 #define SEMELLE_H
 /* Semelle isolee centree, rectangulaire - BAEL 91, methode des bielles.
  * Unites : m, kN, kPa (sol), MPa (materiaux), cm2 (aciers). */
+#include "common.h"
 #define SEM_MAX_ETAPES 24
 
-typedef enum { FISS_PREJUDICIABLE, FISS_TRES_PREJUDICIABLE } Fissuration;
 
 typedef struct {
     double a, b;              /* poteau (m) */
@@ -14,12 +14,6 @@ typedef struct {
     double enrobage;          /* m */
     Fissuration fiss;
 } SemelleIn;
-
-typedef struct {
-    const char *id, *formule;
-    double      valeur;
-    const char *unite;
-} Etape;
 
 typedef struct { int n, phi_mm; double section_cm2, espacement_m; } Nappe;
 

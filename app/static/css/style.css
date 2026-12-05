@@ -31,11 +31,20 @@ form button { width: 100%; }
 .card .v { font-size: 1.15rem; font-weight: 600; }
 .ok { color: var(--ok); }
 #drawing svg { width: 100%; max-width: 320px; display: block; margin: 0 auto 1rem; }
-#drawing .semelle { fill: none; stroke: var(--text); stroke-width: 2; }
-#drawing .poteau { fill: var(--muted); fill-opacity: .35; stroke: var(--text); }
+#drawing .outline { fill: none; stroke: var(--text); stroke-width: 2; }
+#drawing .column { fill: var(--muted); fill-opacity: .35; stroke: var(--text); }
 #drawing .bar { stroke: var(--bar); stroke-width: 1.5; }
+#drawing .stirrup { fill: none; stroke: var(--accent); stroke-width: 2; }
+#drawing .rebar { fill: var(--bar); }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
 th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--border); }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 details { margin-bottom: 1rem; }
 #export { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+.panel { display: grid; gap: .75rem; }
+.element-select { font-weight: 600; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; margin: 0; }
+label.check { display: flex; gap: .5rem; align-items: center; }
+label.check input { width: auto; }
+[hidden] { display: none !important; }
+.bad { color: var(--err); }

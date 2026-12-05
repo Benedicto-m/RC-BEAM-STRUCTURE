@@ -1,6 +1,7 @@
 #include "bael.h"
 #include "json_flat.h"
 #include "semelle.h"
+#include "poutre.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -75,6 +76,113 @@ static int read_semelle(const JsonFlat *j, SemelleIn *in, char warn[][96], int *
     return 0;
 }
 
+static int read_poutre(const JsonFlat *j, PoutreIn *in, char warn[][96], int *nw, Err *e)
+{
+    const JfEntry *f;
+    if (need_num(j, "section.b_m", 0, 0, &in->b, e) || need_num(j, "section.h_m", 0, 0, &in->h, e) ||
+        need_num(j, "section.enrobage_m", 0, 0, &in->enrobage, e) ||
+        need_num(j, "materiaux.fc28_MPa", 0, 0, &in->fc28, e) ||
+        need_num(j, "materiaux.fe_MPa", 0, 0, &in->fe, e))
+        return -1;
+
+    f = jf_find(j, "materiaux.fissuration");
+    if (!f || f->type != JF_STR) { set_err(e, "CHAMP_MANQUANT", "materiaux.fissuration", "Chaine attendue."); return -1; }
+    if (!strcmp(f->str, "peu_prejudiciable"))        in->fiss = FISS_PEU_PREJUDICIABLE;
+    else if (!strcmp(f->str, "prejudiciable"))       in->fiss = FISS_PREJUDICIABLE;
+    else if (!strcmp(f->str, "tres_prejudiciable"))  in->fiss = FISS_TRES_PREJUDICIABLE;
+    else { set_err(e, "VALEUR_INVALIDE", "materiaux.fissuration", "Valeurs : peu_prejudiciable | prejudiciable | tres_prejudiciable."); return -1; }
+
+    f = jf_find(j, "chargement.type");
+    if (!f || f->type != JF_STR) { set_err(e, "CHAMP_MANQUANT", "chargement.type", "Chaine attendue."); return -1; }
+    if (!strcmp(f->str, "uniforme_appuis_simples")) {
+        const JfEntry *pp;
+        in->uniforme = 1;
+        if (need_num(j, "chargement.L_m", 0, 0, &in->L, e) || need_num(j, "chargement.g_kN_m", 0, 1, &in->g, e) ||
+            need_num(j, "chargement.q_kN_m", 0, 1, &in->q, e))
+            return -1;
+        pp = jf_find(j, "chargement.inclure_poids_propre");
+        in->poids_propre = (pp && pp->type == JF_BOOL && pp->num != 0);
+        {
+            const JfEntry *gjf = jf_find(j, "chargement.gj_kN_m");     /* optionnel */
+            in->has_gj = (gjf && gjf->type == JF_NUM && gjf->num >= 0 && gjf->num <= 1e7);
+            in->gj = in->has_gj ? gjf->num : 0.0;
+        }
+        if (in->g + in->q <= 0 && !in->poids_propre) {
+            set_err(e, "VALEUR_INVALIDE", "chargement", "g + q doit etre > 0 (ou inclure le poids propre).");
+            return -1;
+        }
+    } else if (!strcmp(f->str, "sollicitations")) {
+        in->uniforme = 0;
+        if (need_num(j, "chargement.Mu_kNm", 0, 1, &in->Mu, e) || need_num(j, "chargement.Mser_kNm", 0, 1, &in->Mser, e) ||
+            need_num(j, "chargement.Vu_kN", 0, 1, &in->Vu, e))
+            return -1;
+    } else {
+        set_err(e, "VALEUR_INVALIDE", "chargement.type", "Valeurs : uniforme_appuis_simples | sollicitations.");
+        return -1;
+    }
+
+    *nw = 0;
+    if ((in->fc28 < 16 || in->fc28 > 40) && *nw < MAX_WARN)
+        snprintf(warn[(*nw)++], 96, "fc28 hors de la plage usuelle 16 a 40 MPa.");
+    if (in->fe != 400 && in->fe != 500 && *nw < MAX_WARN)
+        snprintf(warn[(*nw)++], 96, "fe different de 400 ou 500 MPa : verifier la nuance d'acier.");
+    return 0;
+}
+
+static void label_barres(char *buf, size_t n, const Barres *x)
+{
+    if (x->n2) snprintf(buf, n, "%dHA%d+%dHA%d", x->n, x->phi_mm, x->n2, x->phi2_mm);
+    else       snprintf(buf, n, "%dHA%d", x->n, x->phi_mm);
+}
+
+static void put_groupes(Out *o, const Barres *x)
+{
+    put(o, "[{\"n\":%d,\"phi_mm\":%d}", x->n, x->phi_mm);
+    if (x->n2) put(o, ",{\"n\":%d,\"phi_mm\":%d}", x->n2, x->phi2_mm);
+    put(o, "]");
+}
+
+static void write_poutre(Out *o, const PoutreOut *r, const PoutreIn *in, char warn[][96], int nw)
+{
+    char lbl[40];
+    put(o, "{\"schema\":%d,\"statut\":\"ok\",\"element\":\"poutre\",\"resultat\":{", SCHEMA);
+    put(o, "\"sollicitations\":{\"Mu_kNm\":%.2f,\"Mser_kNm\":%.2f,\"Vu_kN\":%.2f},", r->Mu, r->Mser, r->Vu);
+    put(o, "\"section\":{\"b_m\":%.3f,\"h_m\":%.3f,\"d_m\":%.3f},", in->b, in->h, r->d);
+    put(o, "\"flexion\":{\"mu_bu\":%.4f,\"mu_l\":%.4f,\"armatures_comprimees\":%s,", r->mu_bu, r->mu_l, r->comprimee ? "true" : "false");
+    put(o, "\"As_ELU_cm2\":%.2f,\"As_min_cm2\":%.2f,\"As_tendue_cm2\":%.2f,", r->As_elu, r->As_min, r->tendue.section_cm2);
+    label_barres(lbl, sizeof lbl, &r->tendue);
+    put(o, "\"tendue\":\"%s\",\"tendue_groupes\":", lbl);
+    put_groupes(o, &r->tendue);
+    if (r->comprimee) {
+        label_barres(lbl, sizeof lbl, &r->comp);
+        put(o, ",\"As_comprimee_cm2\":%.2f,\"comprimee\":\"%s\",\"comprimee_groupes\":", r->comp.section_cm2, lbl);
+        put_groupes(o, &r->comp);
+        put(o, "},");
+    } else {
+        put(o, ",\"As_comprimee_cm2\":0,\"comprimee\":null,\"comprimee_groupes\":[]},");
+    }
+    put(o, "\"els\":{\"sigma_bc_MPa\":%.2f,\"sigma_bc_lim_MPa\":%.2f,\"sigma_s_MPa\":%.1f,\"sigma_s_lim_MPa\":%.1f,\"y1_m\":%.3f,\"verifie\":true},",
+        r->sigma_bc, r->sigma_bc_lim, r->sigma_s, r->sigma_s_lim, r->y1);
+    put(o, "\"tranchant\":{\"tau_u_MPa\":%.3f,\"tau_lim_MPa\":%.2f,\"cadres\":\"HA%d\",\"At_cm2\":%.2f,\"St_cm\":%.0f,\"St_max_cm\":%.1f},",
+        r->tau_u, r->tau_lim, r->phi_cadre, r->At_cm2, r->St * 100, r->St_max * 100);
+    if (r->fleche_evaluee) {
+        put(o, "\"fleche\":{\"evaluee\":true,\"h_sur_L\":%.4f,\"rho\":%.5f,\"rho_lim\":%.5f,\"dispense_de_calcul\":%s",
+            r->h_sur_L, r->rho, r->rho_lim, r->fleche_ok ? "true" : "false");
+        if (r->fleche_calculee)
+            put(o, ",\"calculee\":true,\"delta_f_mm\":%.2f,\"f_adm_mm\":%.2f,\"verifiee\":%s",
+                r->delta_f * 1000.0, r->f_adm * 1000.0, r->fleche_calc_ok ? "true" : "false");
+        put(o, "}},");
+    } else
+        put(o, "\"fleche\":{\"evaluee\":false}},");
+    put(o, "\"etapes\":[");
+    for (int i = 0; i < r->n_etapes; i++)
+        put(o, "%s{\"id\":\"%s\",\"formule\":\"%s\",\"valeur\":%.6g,\"unite\":\"%s\"}",
+            i ? "," : "", r->etapes[i].id, r->etapes[i].formule, r->etapes[i].valeur, r->etapes[i].unite);
+    put(o, "],\"avertissements\":[");
+    for (int i = 0; i < nw; i++) put(o, "%s\"%s\"", i ? "," : "", warn[i]);
+    put(o, "],\"note\":\"Aide au calcul : resultats a verifier par un ingenieur avant execution. Premier cadre a St/2 du nu d'appui ; fleche non calculee si les conditions de dispense ne sont pas remplies ; torsion, section en T et flexion composee non traitees.\"}");
+}
+
 int bael_run(const char *json_in, char *json_out, size_t cap)
 {
     Out o = { json_out, cap, 0, 0 };
@@ -120,8 +228,34 @@ int bael_run(const char *json_in, char *json_out, size_t cap)
                     put(&o, "],\"note\":\"Aide au calcul : resultats a verifier par un ingenieur avant execution.\"}");
                 }
             }
+        } else if (!strcmp(el->str, "poutre")) {
+            PoutreIn pin; static PoutreOut pr;
+            char warn[MAX_WARN][96]; int nw = 0;
+            if (read_poutre(&j, &pin, warn, &nw, &e) != 0) {
+                write_error(&o, &e); rc = 1;
+            } else {
+                PouStatus st = poutre_flexion_tranchant(&pin, &pr);
+                if (st != POU_OK) {
+                    const char *code = st == POU_ERR_DOMAINE ? "DOMAINE_INVALIDE" :
+                                       st == POU_ERR_ARMATURES ? "ARMATURES_IMPOSSIBLES" :
+                                       st == POU_ERR_ELS ? "ELS_NON_VERIFIE" : "TRANCHANT_NON_VERIFIE";
+                    set_err(&e, code, "", pou_message(st));
+                    write_error(&o, &e); rc = 1;
+                } else {
+                    {   /* coherence enrobage / barres : centre des armatures >= 3 cm + cadre + phi/2 */
+                        double phimax = pr.tendue.phi_mm;
+                        if (pr.comprimee && pr.comp.phi_mm > phimax) phimax = pr.comp.phi_mm;
+                        double cmin = 0.03 + pr.phi_cadre / 1000.0 + phimax / 2000.0;
+                        if (pin.enrobage + 1e-9 < cmin && nw < MAX_WARN)
+                            snprintf(warn[nw++], 96, "enrobage (centre des armatures) < %.1f cm : verifier d.", cmin * 100.0);
+                    }
+                    if (pr.fleche_calculee && !pin.has_gj && nw < MAX_WARN)
+                        snprintf(warn[nw++], 96, "gj non fourni : pris egal a g. Si cloisons posees apres, saisir gj < g.");
+                    write_poutre(&o, &pr, &pin, warn, nw);
+                }
+            }
         } else {
-            set_err(&e, "ELEMENT_INCONNU", "element", "Element non supporte (disponible : semelle_isolee).");
+            set_err(&e, "ELEMENT_INCONNU", "element", "Element non supporte (disponibles : semelle_isolee, poutre).");
             write_error(&o, &e); rc = 1;
         }
     }

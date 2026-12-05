@@ -1,11 +1,5 @@
-
-*.bat
-
-
-*.exe
-*.o
-*.out
-engine/build/
-
 venv/
 __pycache__/
+engine/build/
+*.pyc
+*.exe

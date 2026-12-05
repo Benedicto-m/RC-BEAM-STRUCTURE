@@ -46,7 +46,7 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
 
     def test_element_inconnu(self):
-        r = self.client.post("/api/calcul", json={**VALID, "element": "poutre"})
+        r = self.client.post("/api/calcul", json={**VALID, "element": "pont"})
         self.assertEqual(r.get_json()["code"], "ELEMENT_INCONNU")
 
     def test_page_accueil(self):

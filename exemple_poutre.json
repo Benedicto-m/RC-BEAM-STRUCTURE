@@ -1,0 +1,1 @@
+{"schema":1,"element":"poutre","section":{"b_m":0.25,"h_m":0.50,"enrobage_m":0.05},"chargement":{"type":"uniforme_appuis_simples","L_m":5,"g_kN_m":15,"q_kN_m":10,"inclure_poids_propre":false},"materiaux":{"fc28_MPa":25,"fe_MPa":400,"fissuration":"prejudiciable"}}
