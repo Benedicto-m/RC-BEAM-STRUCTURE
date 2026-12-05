@@ -38,6 +38,8 @@ PROJECT/
 
 Les pages éditoriales utilisent les composants serveur ; les formulaires et scènes interactives utilisent les composants clients. La palette et les classes partagées se trouvent dans `src/app/globals.css`, avec des feuilles dédiées aux scènes.
 
+**Notes** : The comments and unit used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
+
 ## Moteur seul (CLI)
     engine\build\bael_cli.exe < exemple.json
 
