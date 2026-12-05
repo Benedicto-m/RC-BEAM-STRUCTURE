@@ -30,14 +30,11 @@ PROJECT/
 │   └── Makefile                # Compilation du moteur
 ├── tests/                      # Tests globaux du projet
 ├── .gitignore
-├── build.bat                   # Script de compilation (Windows)
 ├── exemple_poutre.json         # Exemple de données d'entrée (poutre)
 ├── exemple.json                # Exemple de données d'entrée général
 ├── README.md
 ├── requirements.txt            # Dépendances Python
-├── run.bat                     # Script d'exécution (Windows)
 ├── run.py                      # Point d'entrée principal Python
-└── test.bat                    # Script d'exécution des tests
 ```
 
 
