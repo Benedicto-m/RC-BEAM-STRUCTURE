@@ -4,7 +4,7 @@
 - Poutre rectangulaire : flexion simple ELU (armatures simples ou doubles), verification ELS,
   effort tranchant (cadres droits), dispense de calcul de la fleche (travee sur appuis simples)
 
-## Structure du projet
+## Project structure : files & Directories
 
 ```text
 PROJECT/
@@ -40,8 +40,12 @@ Les pages √©ditoriales utilisent les composants serveur ; les formulaires et sc√
 
 **Notes** : The comments and unit used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
 
-## Moteur seul (CLI)
-    engine\build\bael_cli.exe < exemple.json
+### Core Engine (CLI)
 
-Entree/sortie : JSON. Code retour : 0 ok, 1 erreur de donnees/calcul, 2 erreur interne.
-Les resultats sont une aide au calcul : a verifier par un ingenieur avant execution.
+>engine\build\bael_cli.exe < exemple.json
+
+Input / Output : JSON. return code : 0 ok, 1 data error/calculations, 2 engine error
+
+
+This results are just helper in calculations and can only be used without a qualified engineer before execution. 
+
