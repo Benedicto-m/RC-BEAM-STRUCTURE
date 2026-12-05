@@ -8,31 +8,30 @@
 
 ```text
 PROJECT/
-├── app/                        # Application / interface Python
-├── engine/                     # Moteur de calcul en C
-│   ├── include/                # Fichiers d'en-tête (.h)
+├── app/                        # Application / python rendering
+├── engine/                     # Engine of calculations
+│   ├── include/                # Header files
 │   │   ├── bael.h
 │   │   ├── common.h
 │   │   ├── fleche.h
 │   │   ├── json_flat.h
 │   │   ├── poutre.h
 │   │   └── semelle.h
-│   ├── src/                    # Code source C (.c)
+│   ├── src/                    # source code of the engine
 │   │   ├── bael.c              
 │   │   ├── fleche.c
 │   │   ├── json_flat.c
 │   │   ├── main.c
 │   │   ├── poutre.c
 │   │   └── semelle.c
-│   ├── tests/                  # Tests unitaires du moteur C
-│   └── Makefile                # Compilation du moteur
-├── tests/                      # Tests globaux du projet
+│   └── Makefile                # engine compilation makefile
+├── tests/                      # Automatizez python tests
 ├── .gitignore
 ├── exemple_poutre.json         # Exemple de données d'entrée (poutre)
 ├── exemple.json                # Exemple de données d'entrée général
 ├── README.md
-├── requirements.txt            # Dépendances Python
-├── run.py                      # Point d'entrée principal Python
+├── requirements.txt            # Python dependeces - Flask
+├── run.py                      # Entry point python 
 ```
 
 
