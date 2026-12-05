@@ -1,11 +1,9 @@
-# Moteur de dimensionnement BAEL 91 (C + Flask)
+# MOTEUR DE DIMENSIONEMENT DES STRUCTURES EN BETON ARME
 
-Modules disponibles
 - Semelle isolee centree (methode des bielles)
 - Poutre rectangulaire : flexion simple ELU (armatures simples ou doubles), verification ELS,
   effort tranchant (cadres droits), dispense de calcul de la fleche (travee sur appuis simples)
 
-# Structure du projet 
 ## Structure du projet
 
 ```text
