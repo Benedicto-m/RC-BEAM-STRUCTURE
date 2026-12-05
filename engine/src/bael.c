@@ -183,82 +183,190 @@ static void write_poutre(Out *o, const PoutreOut *r, const PoutreIn *in, char wa
     put(o, "],\"note\":\"Aide au calcul : resultats a verifier par un ingenieur avant execution. Premier cadre a St/2 du nu d'appui ; fleche non calculee si les conditions de dispense ne sont pas remplies ; torsion, section en T et flexion composee non traitees.\"}");
 }
 
+
+/* ------------------------------------------------------------------------- */
+/* Codes de retour                                                           */
+/* ------------------------------------------------------------------------- */
+enum {
+    RC_OK        = 0,   /* succès                                   */
+    RC_ERREUR    = 1,   /* erreur métier, JSON d'erreur écrit       */
+    RC_TECHNIQUE = 2    /* erreur technique (buffer, paramètres)    */
+};
+
+/* Taille minimale du buffer de sortie */
+#define CAP_MIN 256
+
+/* ------------------------------------------------------------------------- */
+/* Helpers internes                                                          */
+/* ------------------------------------------------------------------------- */
+
+/* Écrit une erreur métier dans le buffer de sortie. Retourne RC_ERREUR. */
+static int fail(Out *o, const char *code, const char *champ, const char *msg)
+{
+    Err e;
+    set_err(&e, code, champ, msg);
+    write_error(o, &e);
+    return RC_ERREUR;
+}
+
+/* Écrit une erreur technique (buffer insuffisant). */
+static int fail_buffer(char *json_out, size_t cap)
+{
+    snprintf(json_out, cap,
+             "{\"schema\":1,\"statut\":\"erreur\","
+             "\"code\":\"SORTIE_TROP_GRANDE\",\"champ\":\"\","
+             "\"message\":\"Tampon de sortie insuffisant.\"}");
+    return RC_TECHNIQUE;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Traitement : semelle isolée                                               */
+/* ------------------------------------------------------------------------- */
+static int run_semelle(const JsonFlat *j, Out *o)
+{
+    SemelleIn  in;
+    static SemelleOut r;            /* static : évite une grosse pile */
+    char warn[MAX_WARN][96];
+    int  nw = 0;
+    Err  e;
+
+    if (read_semelle(j, &in, warn, &nw, &e) != 0) {
+        write_error(o, &e);
+        return RC_ERREUR;
+    }
+
+    SemStatus st = semelle_isolee(&in, &r);
+    if (st != SEM_OK) {
+        const char *code = (st == SEM_ERR_SOL)
+                         ? "SOL_INSUFFISANT"
+                         : "ARMATURES_IMPOSSIBLES";
+        return fail(o, code, "", sem_message(st));
+    }
+
+    /* --- Sérialisation du résultat --- */
+    put(o, "{\"schema\":%d,\"statut\":\"ok\","
+           "\"element\":\"semelle_isolee\",\"resultat\":{", SCHEMA);
+    put(o, "\"A_m\":%.2f,\"B_m\":%.2f,\"h_m\":%.2f,\"d_m\":%.2f,"
+           "\"sigma_max_kPa\":%.1f,",
+        r.A, r.B, r.h, r.d, r.sigma_max);
+    put(o, "\"As_ELU_cm2\":%.2f,\"As_ELS_cm2\":%.2f,"
+           "\"As_retenu_cm2\":%.2f,",
+        r.As_elu, r.As_els, r.As_req);
+    put(o, "\"armatures\":{\"sens_A\":\"%dHA%d\",\"sens_B\":\"%dHA%d\",",
+        r.nA.n, r.nA.phi_mm, r.nB.n, r.nB.phi_mm);
+    put(o, "\"n_A\":%d,\"n_B\":%d,"
+           "\"espacement_A_cm\":%.1f,\"espacement_B_cm\":%.1f},",
+        r.nA.n, r.nB.n,
+        r.nA.espacement_m * 100, r.nB.espacement_m * 100);
+    put(o, "\"ancrage\":{\"ls_cm\":%.0f,\"crochets\":%s}},\"etapes\":[",
+        r.ls * 100, r.crochets ? "true" : "false");
+
+    for (int i = 0; i < r.n_etapes; i++) {
+        put(o, "%s{\"id\":\"%s\",\"formule\":\"%s\","
+               "\"valeur\":%.6g,\"unite\":\"%s\"}",
+            i ? "," : "",
+            r.etapes[i].id, r.etapes[i].formule,
+            r.etapes[i].valeur, r.etapes[i].unite);
+    }
+
+    put(o, "],\"avertissements\":[");
+    for (int i = 0; i < nw; i++)
+        put(o, "%s\"%s\"", i ? "," : "", warn[i]);
+    put(o, "],\"note\":\"Aide au calcul : resultats a verifier "
+           "par un ingenieur avant execution.\"}");
+
+    return RC_OK;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Traitement : poutre                                                       */
+/* ------------------------------------------------------------------------- */
+
+/* Ajoute un avertissement si de la place reste disponible. */
+static void add_warn(char warn[MAX_WARN][96], int *nw, const char *fmt, double arg)
+{
+    if (*nw < MAX_WARN)
+        snprintf(warn[(*nw)++], 96, fmt, arg);
+}
+
+static int run_poutre(const JsonFlat *j, Out *o)
+{
+    PoutreIn  pin;
+    static PoutreOut pr;
+    char warn[MAX_WARN][96];
+    int  nw = 0;
+    Err  e;
+
+    if (read_poutre(j, &pin, warn, &nw, &e) != 0) {
+        write_error(o, &e);
+        return RC_ERREUR;
+    }
+
+    PouStatus st = poutre_flexion_tranchant(&pin, &pr);
+    if (st != POU_OK) {
+        const char *code =
+            (st == POU_ERR_DOMAINE)   ? "DOMAINE_INVALIDE"        :
+            (st == POU_ERR_ARMATURES) ? "ARMATURES_IMPOSSIBLES"   :
+            (st == POU_ERR_ELS)       ? "ELS_NON_VERIFIE"         :
+                                        "TRANCHANT_NON_VERIFIE";
+        return fail(o, code, "", pou_message(st));
+    }
+
+    /* Cohérence enrobage / barres : le centre des armatures doit être
+       >= 3 cm + cadre + phi/2 */
+    double phimax = pr.tendue.phi_mm;
+    if (pr.comprimee && pr.comp.phi_mm > phimax)
+        phimax = pr.comp.phi_mm;
+    double cmin = 0.03 + pr.phi_cadre / 1000.0 + phimax / 2000.0;
+    if (pin.enrobage + 1e-9 < cmin)
+        add_warn(warn, &nw,
+                 "enrobage (centre des armatures) < %.1f cm : verifier d.",
+                 cmin * 100.0);
+
+    /* Flèche calculée sans charge de cloisons fournie */
+    if (pr.fleche_calculee && !pin.has_gj)
+        add_warn(warn, &nw,
+                 "gj non fourni : pris egal a g. "
+                 "Si cloisons posees apres, saisir gj < g.", 0.0);
+
+    write_poutre(o, &pr, &pin, warn, nw);
+    return RC_OK;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Point d'entrée                                                            */
+/* ------------------------------------------------------------------------- */
 int bael_run(const char *json_in, char *json_out, size_t cap)
 {
-    Out o = { json_out, cap, 0, 0 };
-    Err e;
-    static JsonFlat j;                       /* static : evite une grosse pile */
-    int rc = 0;
+    if (!json_out || cap < CAP_MIN)
+        return RC_TECHNIQUE;
 
-    if (!json_out || cap < 256) return 2;
     json_out[0] = '\0';
 
-    if (jf_parse(json_in, &j) != 0) {
-        set_err(&e, "JSON_INVALIDE", "", "Requete JSON invalide ou non supportee.");
-        write_error(&o, &e);
-        rc = 1;
-    } else {
-        const JfEntry *el = jf_find(&j, "element");
-        if (!el || el->type != JF_STR) {
-            set_err(&e, "CHAMP_MANQUANT", "element", "Champ 'element' obligatoire.");
-            write_error(&o, &e); rc = 1;
-        } else if (!strcmp(el->str, "semelle_isolee")) {
-            SemelleIn in; static SemelleOut r;
-            char warn[MAX_WARN][96]; int nw = 0;
-            if (read_semelle(&j, &in, warn, &nw, &e) != 0) {
-                write_error(&o, &e); rc = 1;
-            } else {
-                SemStatus st = semelle_isolee(&in, &r);
-                if (st != SEM_OK) {
-                    set_err(&e, st == SEM_ERR_SOL ? "SOL_INSUFFISANT" : "ARMATURES_IMPOSSIBLES", "", sem_message(st));
-                    write_error(&o, &e); rc = 1;
-                } else {
-                    put(&o, "{\"schema\":%d,\"statut\":\"ok\",\"element\":\"semelle_isolee\",\"resultat\":{", SCHEMA);
-                    put(&o, "\"A_m\":%.2f,\"B_m\":%.2f,\"h_m\":%.2f,\"d_m\":%.2f,\"sigma_max_kPa\":%.1f,", r.A, r.B, r.h, r.d, r.sigma_max);
-                    put(&o, "\"As_ELU_cm2\":%.2f,\"As_ELS_cm2\":%.2f,\"As_retenu_cm2\":%.2f,", r.As_elu, r.As_els, r.As_req);
-                    put(&o, "\"armatures\":{\"sens_A\":\"%dHA%d\",\"sens_B\":\"%dHA%d\",", r.nA.n, r.nA.phi_mm, r.nB.n, r.nB.phi_mm);
-                    put(&o, "\"n_A\":%d,\"n_B\":%d,\"espacement_A_cm\":%.1f,\"espacement_B_cm\":%.1f},",
-                        r.nA.n, r.nB.n, r.nA.espacement_m * 100, r.nB.espacement_m * 100);
-                    put(&o, "\"ancrage\":{\"ls_cm\":%.0f,\"crochets\":%s}},\"etapes\":[", r.ls * 100, r.crochets ? "true" : "false");
-                    for (int i = 0; i < r.n_etapes; i++)
-                        put(&o, "%s{\"id\":\"%s\",\"formule\":\"%s\",\"valeur\":%.6g,\"unite\":\"%s\"}",
-                            i ? "," : "", r.etapes[i].id, r.etapes[i].formule, r.etapes[i].valeur, r.etapes[i].unite);
-                    put(&o, "],\"avertissements\":[");
-                    for (int i = 0; i < nw; i++) put(&o, "%s\"%s\"", i ? "," : "", warn[i]);
-                    put(&o, "],\"note\":\"Aide au calcul : resultats a verifier par un ingenieur avant execution.\"}");
-                }
-            }
-        } else if (!strcmp(el->str, "poutre")) {
-            PoutreIn pin; static PoutreOut pr;
-            char warn[MAX_WARN][96]; int nw = 0;
-            if (read_poutre(&j, &pin, warn, &nw, &e) != 0) {
-                write_error(&o, &e); rc = 1;
-            } else {
-                PouStatus st = poutre_flexion_tranchant(&pin, &pr);
-                if (st != POU_OK) {
-                    const char *code = st == POU_ERR_DOMAINE ? "DOMAINE_INVALIDE" :
-                                       st == POU_ERR_ARMATURES ? "ARMATURES_IMPOSSIBLES" :
-                                       st == POU_ERR_ELS ? "ELS_NON_VERIFIE" : "TRANCHANT_NON_VERIFIE";
-                    set_err(&e, code, "", pou_message(st));
-                    write_error(&o, &e); rc = 1;
-                } else {
-                    {   /* coherence enrobage / barres : centre des armatures >= 3 cm + cadre + phi/2 */
-                        double phimax = pr.tendue.phi_mm;
-                        if (pr.comprimee && pr.comp.phi_mm > phimax) phimax = pr.comp.phi_mm;
-                        double cmin = 0.03 + pr.phi_cadre / 1000.0 + phimax / 2000.0;
-                        if (pin.enrobage + 1e-9 < cmin && nw < MAX_WARN)
-                            snprintf(warn[nw++], 96, "enrobage (centre des armatures) < %.1f cm : verifier d.", cmin * 100.0);
-                    }
-                    if (pr.fleche_calculee && !pin.has_gj && nw < MAX_WARN)
-                        snprintf(warn[nw++], 96, "gj non fourni : pris egal a g. Si cloisons posees apres, saisir gj < g.");
-                    write_poutre(&o, &pr, &pin, warn, nw);
-                }
-            }
-        } else {
-            set_err(&e, "ELEMENT_INCONNU", "element", "Element non supporte (disponibles : semelle_isolee, poutre).");
-            write_error(&o, &e); rc = 1;
-        }
-    }
-    if (o.ovf) { snprintf(json_out, cap, "{\"schema\":1,\"statut\":\"erreur\",\"code\":\"SORTIE_TROP_GRANDE\",\"champ\":\"\",\"message\":\"Tampon de sortie insuffisant.\"}"); return 2; }
+    Out o = { json_out, cap, 0, 0 };
+    static JsonFlat j;
+
+    if (jf_parse(json_in, &j) != 0)
+        return fail(&o, "JSON_INVALIDE", "",
+                    "Requete JSON invalide ou non supportee.");
+
+    const JfEntry *el = jf_find(&j, "element");
+    if (!el || el->type != JF_STR)
+        return fail(&o, "CHAMP_MANQUANT", "element",
+                    "Champ 'element' obligatoire.");
+
+    int rc;
+    if (strcmp(el->str, "semelle_isolee") == 0)
+        rc = run_semelle(&j, &o);
+    else if (strcmp(el->str, "poutre") == 0)
+        rc = run_poutre(&j, &o);
+    else
+        rc = fail(&o, "ELEMENT_INCONNU", "element",
+                  "Element non supporte (disponibles : "
+                  "semelle_isolee, poutre).");
+
+    if (o.ovf)
+        return fail_buffer(json_out, cap);
+
     return rc;
 }
