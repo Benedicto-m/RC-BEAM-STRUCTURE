@@ -1,17 +1,17 @@
 #ifndef SEMELLE_H
 #define SEMELLE_H
-/* Semelle isolee centree, rectangulaire - BAEL 91, methode des bielles.
- * Unites : m, kN, kPa (sol), MPa (materiaux), cm2 (aciers). */
+// Semelle isolee centree, rectangulaire - BAEL 91, methode des bielles.
+ // Unites : m, kN, kPa (sol), MPa (materiaux), cm2 (aciers). //
 #include "common.h"
 #define SEM_MAX_ETAPES 24
 
 
 typedef struct {
-    double a, b;              /* poteau (m) */
-    double G, Q;              /* kN */
-    double sigma_sol;         /* kPa */
-    double fc28, fe;          /* MPa */
-    double enrobage;          /* m */
+    double a, b;              // poteau (m) //
+    double G, Q;              // kN //
+    double sigma_sol;         // kPa //
+    double fc28, fe;          // MPa //
+    double enrobage;          // m //
     Fissuration fiss;
 } SemelleIn;
 
@@ -23,11 +23,11 @@ typedef struct { int n, phi_mm; double section_cm2, espacement_m; } Nappe;
 typedef struct {
     double N_ser, N_u;
     double A, B, h, d;
-    double sigma_max;                 /* kPa */
-    double As_elu, As_els, As_req;    /* cm2 */
-    double ls;                        /* m */
+    double sigma_max;                 // kPa 
+    double As_elu, As_els, As_req;    // cm2 
+    double ls;                        // m 
     int    crochets;
-    Nappe  nA, nB;                    /* nappes // A et // B */
+    Nappe  nA, nB;                    // nappes // A et // B 
     Etape  etapes[SEM_MAX_ETAPES];
     int    n_etapes;
 } SemelleOut;

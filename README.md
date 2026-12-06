@@ -2,8 +2,8 @@
 This project is C engine with Flask rendering, it uses the french principles of pre dimensionment called BAEL (Beton Ame aux Etats Limites)
 
 - Spread Footing centered  (strut-and-tie method) 
-- Poutre rectangulaire : flexion simple ELU (armatures simples ou doubles), verification ELS,
-  effort tranchant (cadres droits), dispense de calcul de la fleche (travee sur appuis simples)
+- Rectangular Beam: Simple bending at ULS (singly or doubly reinforced), SLS verification
+  Shear force (vertical stirrups), waiver of deflection calculation (simply supported span)
 
 ## Project structure : files & Directories
 
@@ -38,6 +38,14 @@ PROJECT/
 
 
 **Notes** : The comments and units used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
+
+### Glossary
+*BAEL :
+*Fee23, 22, 24:
+*kPA:
+*FISSURATION:
+*SEMELLE:
+*ENROBAGE:
 
 ### Core Engine (CLI)
 
