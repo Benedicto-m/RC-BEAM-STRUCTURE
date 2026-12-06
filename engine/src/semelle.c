@@ -18,6 +18,8 @@ static double max2(double x, double y) { return x > y ? x : y; }
 static double ft28(double fc28) { return 0.6 + 0.06 * fc28; }
 static double sigma_s_elu(const SemelleIn *in) { return in->fe / GAMMA_S; }
 
+
+
 static double sigma_s_els(const SemelleIn *in)
 {
     double s = fmin(2.0 / 3.0 * in->fe, 110.0 * sqrt(1.6 * ft28(in->fc28)));
@@ -37,6 +39,8 @@ static void step(SemelleOut *o, const char *id, const char *formule, double v, c
     e->id = id; e->formule = formule; e->valeur = v; e->unite = u;
 }
 
+
+
 static SemStatus choisir_nappe(double As, double L, double enrobage, Nappe *out)
 {
     for (int i = 0; i < NB_DIAMETRES; i++) {
@@ -53,6 +57,8 @@ static SemStatus choisir_nappe(double As, double L, double enrobage, Nappe *out)
     }
     return SEM_ERR_ARMATURES;
 }
+
+
 
 const char *sem_message(SemStatus s)
 {

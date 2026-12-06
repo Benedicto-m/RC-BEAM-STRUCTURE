@@ -15,6 +15,9 @@ typedef struct {
     Fissuration fiss;
 } SemelleIn;
 
+
+
+
 typedef struct { int n, phi_mm; double section_cm2, espacement_m; } Nappe;
 
 typedef struct {
@@ -28,6 +31,8 @@ typedef struct {
     Etape  etapes[SEM_MAX_ETAPES];
     int    n_etapes;
 } SemelleOut;
+
+
 
 typedef enum { SEM_OK = 0, SEM_ERR_SOL, SEM_ERR_ARMATURES } SemStatus;
 
