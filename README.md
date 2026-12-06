@@ -1,7 +1,7 @@
 # MOTEUR DE DIMENSIONEMENT DES STRUCTURES EN BETON ARME
 This project is C engine with Flask rendering, it uses the french principles of pre dimensionment called BAEL (Beton Ame aux Etats Limites)
 
-- Semelle isolee centree (methode des bielles) Footi
+- Spread Footing centered  (strut-and-tie method) 
 - Poutre rectangulaire : flexion simple ELU (armatures simples ou doubles), verification ELS,
   effort tranchant (cadres droits), dispense de calcul de la fleche (travee sur appuis simples)
 
