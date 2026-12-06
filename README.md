@@ -36,8 +36,7 @@ PROJECT/
 ```
 
 
-
-Les pages éditoriales utilisent les composants serveur ; les formulaires et scènes interactives utilisent les composants clients. La palette et les classes partagées se trouvent dans `src/app/globals.css`, avec des feuilles dédiées aux scènes.
+The editorial pages uses the server's components : the form et interactive scenes uses clients components. The color palette and shared classes are here `src/app/global.css`, with the dedicated files to scenes. 
 
 **Notes** : The comments and unit used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
 
