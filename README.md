@@ -1,16 +1,26 @@
-# MOTEUR DE DIMENSIONEMENT DES STRUCTURES EN BETON ARME
-This project is C engine with Flask rendering, it uses the french principles of pre dimensionment called BAEL (Beton Ame aux Etats Limites)
+# REINFORCED CONCRETE STRUCTURE DIMENSIONING ENGINE
 
-- Spread Footing centered  (strut-and-tie method) 
-- Rectangular Beam: Simple bending at ULS (singly or doubly reinforced), SLS verification
-  Shear force (vertical stirrups), waiver of deflection calculation (simply supported span)
+#### Video Demo: [À CONFIRMER : URL de la vidéo]
 
-## Project structure : files & Directories
+#### Description:
+
+This project is a C engine with Flask rendering. It uses the French pre-dimensioning principles called BAEL (Béton Armé aux États Limites).
+
+> **Disclaimer**: These results are only a calculation aid and must not be used without validation by a qualified engineer before execution.
+
+## Features
+
+- Centered spread footing (strut-and-tie method)
+- Rectangular beam: simple bending at ULS (singly or doubly reinforced), SLS verification, shear force (vertical stirrups), waiver of deflection calculation (simply supported span)
+- Input and output in JSON
+- PDF report export from the Flask application
+
+## Project structure: files & directories
 
 ```text
 PROJECT/
-├── app/                        # Application / python rendering
-├── engine/                     # Engine of calculations
+├── app/                        # Application / Python rendering
+├── engine/                     # Calculation engine
 │   ├── include/                # Header files
 │   │   ├── bael.h
 │   │   ├── common.h
@@ -18,41 +28,111 @@ PROJECT/
 │   │   ├── json_flat.h
 │   │   ├── poutre.h
 │   │   └── semelle.h
-│   ├── src/                    # source code of the engine
-│   │   ├── bael.c              
+│   ├── src/                    # Engine source code
+│   │   ├── bael.c
 │   │   ├── fleche.c
 │   │   ├── json_flat.c
 │   │   ├── main.c
 │   │   ├── poutre.c
 │   │   └── semelle.c
-│   └── Makefile                # engine compilation makefile
-├── tests/                      # Automatized python tests
+│   └── Makefile                # Engine compilation Makefile
+├── tests/                      # Automated Python tests
 ├── .gitignore
-├── exemple_poutre.json         # Input data sample (Beam)
+├── exemple_poutre.json         # Input data sample (beam)
 ├── exemple.json                # Input data sample (entire project)
 ├── README.md
-├── requirements.txt            # Python dependences - Flask
-├── run.py                      # Entry point python 
+├── requirements.txt            # Python dependencies - Flask, fpdf2
+├── run.py                      # Python entry point
 ```
 
+**Notes**: The comments and units used in the codebase (all files) are in French since it is my primary language, and some engineering norms are listed below in the glossary.
 
+## Files description
 
-**Notes** : The comments and units used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
+- `run.py`: Python entry point, starts the Flask application. `[À CONFIRMER]`
+- `app/`: Flask application, web rendering and the PDF export route `POST /api/export-pdf` (PDF built with `fpdf`). `[À CONFIRMER : détail des fichiers]`
+- `engine/src/main.c`: entry point of the CLI. Reads the JSON input from standard input and writes the JSON result. `[À CONFIRMER]`
+- `engine/src/bael.c`: BAEL common formulas and parameters. `[À CONFIRMER]`
+- `engine/src/semelle.c`: spread footing calculations (strut-and-tie method). `[À CONFIRMER]`
+- `engine/src/poutre.c`: rectangular beam calculations (bending, shear). `[À CONFIRMER]`
+- `engine/src/fleche.c`: deflection calculations, including the waiver of the deflection calculation. `[À CONFIRMER]`
+- `engine/src/json_flat.c`: reading of the flat JSON input. `[À CONFIRMER]`
+- `engine/include/`: header files matching each source file, plus `common.h`. `[À CONFIRMER]`
+- `engine/Makefile`: compiles the engine to `engine\build\bael_cli.exe`.
+- `tests/`: automated Python tests. `[À CONFIRMER : ce qui est testé]`
+- `exemple.json` and `exemple_poutre.json`: input samples for the entire project and for a beam.
 
-### Glossary
-*BAEL :
-*Fee23, 22, 24:
-*kPA:
-*FISSURATION:
-*SEMELLE:
-*ENROBAGE:
+## Design choices
+
+- The calculation engine is written in C and the interface in Python with Flask. Flask calls the engine as a command-line executable. `[À CONFIRMER : vos raisons]`
+- Input and output use JSON, so the engine does not depend on the interface. `[À CONFIRMER : vos raisons]`
+- The PDF report is generated with the `fpdf` library from a Flask route. `[À CONFIRMER : vos raisons]`
+- Comments and units in the code are in French, because it is the language of the BAEL norm and my primary language.
+
+## Installation (Windows)
+
+### Prerequisites
+
+- Python 3 with `pip`
+- GCC (for example via MinGW) and `make` `[À CONFIRMER : make ou mingw32-make]`
+
+### Steps
+
+1. Open CMD in the project folder.
+
+2. Compile the engine:
+
+```text
+cd engine
+make
+cd ..
+```
+
+This creates `engine\build\bael_cli.exe`.
+
+3. Install the Python dependencies:
+
+```text
+pip install -r requirements.txt
+```
+
+4. Start the Flask application:
+
+```text
+python run.py
+```
+
+5. Open the address shown in the terminal in your browser (usually `http://127.0.0.1:5000`) `[À CONFIRMER]`.
+
+## Usage
 
 ### Core Engine (CLI)
 
->engine\build\bael_cli.exe < exemple.json
+```text
+engine\build\bael_cli.exe < exemple.json
+```
 
-Input / Output : JSON. return code : 0 ok, 1 data error/calculations, 2 engine error
+Input / Output: JSON. Return codes: 0 = OK, 1 = data/calculation error, 2 = engine error.
 
+### PDF export
 
-This results are just helper in calculations and can only be used without a qualified engineer before execution. 
+The PDF report is generated by the Flask application through the route `POST /api/export-pdf`.
 
+## Tests
+
+```text
+[À CONFIRMER : commande pour lancer les tests, par exemple python -m pytest tests]
+```
+
+## Limitations
+
+`[À CONFIRMER : ce que le moteur ne couvre pas]`
+
+## Glossary
+
+* BAEL: Béton Armé aux États Limites (French limit-state reinforced concrete rules)
+* Fee23, 22, 24: `[À CONFIRMER]`
+* kPa: kilopascal
+* FISSURATION: cracking
+* SEMELLE: footing
+* ENROBAGE: concrete cover
