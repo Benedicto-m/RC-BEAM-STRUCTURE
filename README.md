@@ -28,12 +28,13 @@ PROJECT/
 │   └── Makefile                # engine compilation makefile
 ├── tests/                      # Automatizez python tests
 ├── .gitignore
-├── exemple_poutre.json         # Exemple de données d'entrée (poutre)
-├── exemple.json                # Exemple de données d'entrée général
+├── exemple_poutre.json         # Input data sample (Beam)
+├── exemple.json                # Input data sample (entire project)Exemple de données d'entrée général
 ├── README.md
 ├── requirements.txt            # Python dependeces - Flask
 ├── run.py                      # Entry point python 
 ```
+
 
 
 Les pages éditoriales utilisent les composants serveur ; les formulaires et scènes interactives utilisent les composants clients. La palette et les classes partagées se trouvent dans `src/app/globals.css`, avec des feuilles dédiées aux scènes.
