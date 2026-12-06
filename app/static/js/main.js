@@ -54,8 +54,11 @@ exportBtn.addEventListener("click", async () => {
     });
 
     if (!response.ok) {
-      throw new Error("Erreur lors de la génération du PDF");
+      const erreurServeur = await response.text();
+      console.error("Détail serveur :", response.status, erreurServeur);
+      throw new Error(`Erreur serveur (${response.status})`);
     }
+
 
     const blob = await response.blob();
     const name = last.payload.element === "poutre" ? "poutre.pdf" : "semelle.pdf";
