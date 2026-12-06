@@ -41,11 +41,36 @@ for (const f of Object.values(forms)) {
   });
 }
 
-document.getElementById("export").addEventListener("click", () => {
+const exportBtn = document.getElementById("export");
+exportBtn.addEventListener("click", async () => {
   if (!last) return;
-  const blob = new Blob([JSON.stringify({ entree: last.payload, sortie: last.res }, null, 2)], { type: "application/json" });
-  const name = last.payload.element === "poutre" ? "poutre.json" : "semelle.json";
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-  a.click();
-  URL.revokeObjectURL(a.href);
+
+  exportBtn.disabled = true;
+  try {
+    const response = await fetch("/api/export-pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entree: last.payload, sortie: last.res }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Erreur lors de la génération du PDF");
+    }
+
+    const blob = await response.blob();
+    const name = last.payload.element === "poutre" ? "poutre.pdf" : "semelle.pdf";
+    const url = URL.createObjectURL(blob);
+
+    const a = Object.assign(document.createElement("a"), {
+      href: url,
+      download: name,
+    });
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error(err);
+    alert("Impossible de générer le PDF.");
+  } finally {
+    exportBtn.disabled = false;
+  }
 });

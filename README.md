@@ -26,19 +26,18 @@ PROJECT/
 │   │   ├── poutre.c
 │   │   └── semelle.c
 │   └── Makefile                # engine compilation makefile
-├── tests/                      # Automatizez python tests
+├── tests/                      # Automatized python tests
 ├── .gitignore
 ├── exemple_poutre.json         # Input data sample (Beam)
-├── exemple.json                # Input data sample (entire project)Exemple de données d'entrée général
+├── exemple.json                # Input data sample (entire project)
 ├── README.md
-├── requirements.txt            # Python dependeces - Flask
+├── requirements.txt            # Python dependences - Flask
 ├── run.py                      # Entry point python 
 ```
 
 
-The editorial pages uses the server's components : the form et interactive scenes uses clients components. The color palette and shared classes are here `src/app/global.css`, with the dedicated files to scenes. 
 
-**Notes** : The comments and unit used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
+**Notes** : The comments and units used in the codebase (all files ) are in french since it my primary language and some engineering norms re below in glossary
 
 ### Core Engine (CLI)
 
