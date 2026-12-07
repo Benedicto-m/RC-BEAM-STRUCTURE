@@ -1,3 +1,4 @@
+🌎 **Language:** English | [See French version here](./README.fr.md)
 # REINFORCED CONCRETE STRUCTURE DIMENSIONING ENGINE
 
 #### Video Demo: [TO BE CONFIRMED: video URL]
