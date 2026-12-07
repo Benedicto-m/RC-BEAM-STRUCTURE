@@ -1,6 +1,6 @@
 # REINFORCED CONCRETE STRUCTURE DIMENSIONING ENGINE
 
-#### Video Demo: [À CONFIRMER : URL de la vidéo]
+#### Video Demo: [TO BE CONFIRMED: video URL]
 
 #### Description:
 
@@ -12,14 +12,14 @@ This project is a C engine with Flask rendering. It uses the French pre-dimensio
 
 - Centered spread footing (strut-and-tie method)
 - Rectangular beam: simple bending at ULS (singly or doubly reinforced), SLS verification, shear force (vertical stirrups), waiver of deflection calculation (simply supported span)
-- Input and output in JSON
+- JSON input and output
 - PDF report export from the Flask application
 
-## Project structure: files & directories
+## Project structure
 
 ```text
 PROJECT/
-├── app/                        # Application / Python rendering
+├── app/                        # Flask application / Python rendering
 ├── engine/                     # Calculation engine
 │   ├── include/                # Header files
 │   │   ├── bael.h
@@ -38,43 +38,42 @@ PROJECT/
 │   └── Makefile                # Engine compilation Makefile
 ├── tests/                      # Automated Python tests
 ├── .gitignore
-├── exemple_poutre.json         # Input data sample (beam)
-├── exemple.json                # Input data sample (entire project)
+├── exemple_poutre.json         # Input sample (beam)
+├── exemple.json                # Input sample (entire project)
 ├── README.md
 ├── requirements.txt            # Python dependencies - Flask, fpdf2
 ├── run.py                      # Python entry point
 ```
 
-**Notes**: The comments and units used in the codebase (all files) are in French since it is my primary language, and some engineering norms are listed below in the glossary.
+**Note**: Comments and units in the codebase are in French (my primary language); key engineering terms are in the glossary below.
 
 ## Files description
 
-- `run.py`: Python entry point, starts the Flask application. `[À CONFIRMER]`
-- `app/`: Flask application, web rendering and the PDF export route `POST /api/export-pdf` (PDF built with `fpdf`). `[À CONFIRMER : détail des fichiers]`
-- `engine/src/main.c`: entry point of the CLI. Reads the JSON input from standard input and writes the JSON result. `[À CONFIRMER]`
-- `engine/src/bael.c`: BAEL common formulas and parameters. `[À CONFIRMER]`
-- `engine/src/semelle.c`: spread footing calculations (strut-and-tie method). `[À CONFIRMER]`
-- `engine/src/poutre.c`: rectangular beam calculations (bending, shear). `[À CONFIRMER]`
-- `engine/src/fleche.c`: deflection calculations, including the waiver of the deflection calculation. `[À CONFIRMER]`
-- `engine/src/json_flat.c`: reading of the flat JSON input. `[À CONFIRMER]`
-- `engine/include/`: header files matching each source file, plus `common.h`. `[À CONFIRMER]`
+- `run.py`: Python entry point, starts the Flask application.
+- `app/`: Flask application, web rendering and the PDF export route `POST /api/export-pdf` (PDF built with `fpdf`).
+- `engine/src/main.c`: CLI entry point. Turns the calculation library into an executable tool; reads JSON from stdin and writes JSON to stdout.
+- `engine/src/bael.c`: JSON wrapper for the calculations. Calls `bael_run`, receives the JSON request, validates input data and the dimensioning of the requested structure, then formats results (or errors) as JSON.
+- `engine/src/semelle.c`: Dimensioning rules for a rigid isolated reinforced concrete footing under a centered column; business module called by `bael_run` when a footing is requested.
+- `engine/src/poutre.c`: Main calculation engine for rectangular reinforced concrete beams according to BAEL rules.
+- `engine/src/fleche.c`: Vertical deformation of a rectangular reinforced concrete beam on simple supports; pure calculation module determining whether a beam meets regulatory deformation criteria (notably to avoid cracking of partition walls).
+- `engine/src/json_flat.c`: Lightweight JSON parser, a building block of `bael_run`. Transforms nested objects into a linear list of key-value pairs, with keys concatenated by dots.
+- `engine/include/`: header files matching each source file, plus `common.h`.
 - `engine/Makefile`: compiles the engine to `engine\build\bael_cli.exe`.
-- `tests/`: automated Python tests. `[À CONFIRMER : ce qui est testé]`
 - `exemple.json` and `exemple_poutre.json`: input samples for the entire project and for a beam.
 
 ## Design choices
 
-- The calculation engine is written in C and the interface in Python with Flask. Flask calls the engine as a command-line executable. `[À CONFIRMER : vos raisons]`
-- Input and output use JSON, so the engine does not depend on the interface. `[À CONFIRMER : vos raisons]`
-- The PDF report is generated with the `fpdf` library from a Flask route. `[À CONFIRMER : vos raisons]`
-- Comments and units in the code are in French, because it is the language of the BAEL norm and my primary language.
+- The calculation engine is written in C and the interface in Python with Flask. Flask calls the engine as a command-line executable; C is chosen for its calculation speed and precision.
+- JSON input/output means the engine does not depend on the interface.
+- The PDF report is generated with the `fpdf` library from a Flask route.
+- Comments and units in the code are in French, the language of the BAEL norm and my primary language.
 
 ## Installation (Windows)
 
 ### Prerequisites
 
 - Python 3 with `pip`
-- GCC (for example via MinGW) and `make` `[À CONFIRMER : make ou mingw32-make]`
+- GCC (via MinGW) and `make` [`mingw32-make`]
 
 ### Steps
 
@@ -102,7 +101,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-5. Open the address shown in the terminal in your browser (usually `http://127.0.0.1:5000`) `[À CONFIRMER]`.
+5. Open the address shown in the terminal in your browser (usually `http://127.0.0.1:5000`).
 
 ## Usage
 
@@ -118,21 +117,15 @@ Input / Output: JSON. Return codes: 0 = OK, 1 = data/calculation error, 2 = engi
 
 The PDF report is generated by the Flask application through the route `POST /api/export-pdf`.
 
-## Tests
-
-```text
-[À CONFIRMER : commande pour lancer les tests, par exemple python -m pytest tests]
-```
-
 ## Limitations
 
-`[À CONFIRMER : ce que le moteur ne couvre pas]`
+- The engine does not cover all reinforced concrete structures; it is limited to two structures: the isolated footing and a beam, but other structures will progressively be added.
 
 ## Glossary
 
-* BAEL: Béton Armé aux États Limites (French limit-state reinforced concrete rules)
-* Fee23, 22, 24: `[À CONFIRMER]`
-* kPa: kilopascal
-* FISSURATION: cracking
-* SEMELLE: footing
-* ENROBAGE: concrete cover
+- BAEL: Béton Armé aux États Limites (French limit-state reinforced concrete rules)
+- kPa: kilopascal
+- FISSURATION: cracking
+- SEMELLE: footing
+- ENROBAGE: concrete cover
+
