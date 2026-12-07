@@ -107,7 +107,8 @@ static int read_poutre(const JsonFlat *j, PoutreIn *in, char warn[][96], int *nw
             in->has_gj = (gjf && gjf->type == JF_NUM && gjf->num >= 0 && gjf->num <= 1e7);
             in->gj = in->has_gj ? gjf->num : 0.0;
         }
-        if (in->g + in->q <= 0 && !in->poids_propre) {
+        if (in->g + in->q <= 0 && !in->poids_propre) 
+        {
             set_err(e, "VALEUR_INVALIDE", "chargement", "g + q doit etre > 0 (ou inclure le poids propre).");
             return -1;
         }
