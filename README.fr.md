@@ -1,7 +1,5 @@
 # MOTEUR DE DIMENSIONNEMENT DE STRUCTURES EN BÉTON ARMÉ
 
-#### Démo Vidéo : [À CONFIRMER : URL de la vidéo]
-
 #### Description :
 
 Ce projet est un moteur de calcul en C couplé à un rendu web sous Flask. Il s'appuie sur les principes français de prédimensionnement appelés **BAEL** (Béton Armé aux États Limites).
