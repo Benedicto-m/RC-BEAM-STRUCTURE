@@ -43,7 +43,7 @@ PROJECT/
 └── run.py                      # Point d'entrée Python
 ```
 
-**Note** : Les commentaires et les unités dans le code source sont en français (ma langue maternelle) ; les principaux termes d'ingénierie sont répertoriés dans le glossaire ci-dessous.
+**Note** : Les commentaires et les unités dans le code source sont en français  ; les principaux termes d'ingénierie sont répertoriés dans le glossaire ci-dessous.
 
 ## Description des fichiers
 
